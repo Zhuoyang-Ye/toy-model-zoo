@@ -276,9 +276,10 @@ const ENTRIES = [
     tags: ["organism", "circuits", "progress", "algorithmic", "groups"],
   },
   {
-    n: "05", title: "Sparse Parity", status: "planned",
-    task: "XOR of k hidden bits among n",
-    summary: "A task with no algebraic structure to exploit. Loss stays flat for a long time while a hidden quantity grows steadily, then learning happens all at once.",
+    n: "05", title: "Sparse Parity", status: "published",
+    url: "05-sparse-parity/", code: "https://github.com/Zhuoyang-Ye/toy-model-zoo/tree/main/entries/05-sparse-parity",
+    task: "XOR of k hidden bits among n · 2-layer ReLU network, online SGD · 180 runs",
+    summary: "Solve times cluster tightly across seeds, so this is steady progress rather than a lucky search, and the weights shift well before the loss moves. A surprise: an odd number of hidden bits is slow for a symmetry reason, and random initial biases remove the penalty.",
     ref: "Builds on Barak et al. (2022).",
     tags: ["organism", "progress", "phase", "algorithmic"],
   },

@@ -14,7 +14,7 @@ by breaking it.
 | 02 | [Grokking Phase Diagram](entries/02-phase-diagram/) | Same model, 25 runs over weight decay × training fraction | In progress |
 | 03 | Clock or Pizza | (a + b) mod p with attention strength and width varied | Planned |
 | 04 | Group Composition in S₅ | Composition of permutations of 5 elements | Planned |
-| 05 | Sparse Parity | XOR of k hidden bits among n | Planned |
+| 05 | [Sparse Parity](https://zhuoyang-ye.github.io/toy-model-zoo/05-sparse-parity/) ([code](entries/05-sparse-parity/)) | XOR of k hidden bits among n, 180 runs | Published |
 
 Entry 01 lives in its own repository; everything from entry 02 on lives here.
 

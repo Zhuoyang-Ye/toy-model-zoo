@@ -4,3 +4,4 @@ __pycache__/
 *.pt
 *.tmp
 entries/*/sweep.log
+entries/*/*.log
