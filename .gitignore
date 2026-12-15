@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.DS_Store
+*.pt
+*.tmp
+entries/*/sweep.log

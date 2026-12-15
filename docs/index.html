@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Toy Model Zoo</title>
+<meta name="description" content="Small neural networks trained on algorithmic tasks and reverse-engineered end to end. A series on circuits, progress measures and phase transitions by Zhuoyang Ye.">
+<meta property="og:title" content="Toy Model Zoo">
+<meta property="og:description" content="Small neural networks trained on algorithmic tasks and reverse-engineered end to end.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-10 -10 20 20'%3E%3Crect x='-8' y='-8' width='16' height='16' fill='none' stroke='%232f5d8a' stroke-width='2'/%3E%3Ccircle r='3' fill='%23c2571f'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@500;700;800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: a field-guide index. Hero, then the three lenses, then a specimen matrix
+   (entries x lens tags), then the catalogue of entries, then the shared protocol. */
+:root {
+  --paper: #f3f5f7;
+  --surface: #ffffff;
+  --ink: #17202b;
+  --muted: #5a6675;
+  --rule: #d6dce3;
+  --accent: #2f5d8a;
+  --warm: #c2571f;
+  --method: #2f5d8a;
+  --phen: #c2571f;
+  --task: #6b7a3a;
+  --display: "Schibsted Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --body: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #12171d; --surface: #1a2129; --ink: #e4e9ee; --muted: #98a4b2; --rule: #2c3540;
+    --accent: #7fb0de; --warm: #f0905a; --method: #7fb0de; --phen: #f0905a; --task: #b3c46e;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #12171d; --surface: #1a2129; --ink: #e4e9ee; --muted: #98a4b2; --rule: #2c3540;
+  --accent: #7fb0de; --warm: #f0905a; --method: #7fb0de; --phen: #f0905a; --task: #b3c46e;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--paper); color: var(--ink);
+  font-family: var(--body); font-size: 1.07rem; line-height: 1.62;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 4rem;
+}
+.wrap { max-width: 1040px; margin: 0 auto; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; line-height: 1.12; margin: 0; }
+h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
+h3 { font-size: 1.15rem; font-weight: 700; }
+p { margin: 0; }
+a { color: var(--accent); text-underline-offset: 3px; }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--warm); outline-offset: 2px; }
+.eyebrow { font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.mono { font-family: var(--mono); font-size: 0.88em; }
+
+/* hero */
+header.hero { padding-block: 3.5rem 2.5rem; border-bottom: 1px solid var(--rule); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2rem; align-items: end; }
+.hero h1 { font-size: clamp(2.6rem, 8vw, 5rem); font-weight: 800; letter-spacing: -0.035em; margin-top: 0.6rem; }
+.hero .lede { font-size: 1.22rem; margin-top: 1.1rem; max-width: 58ch; }
+.hero .links { margin-top: 1.1rem; display: flex; flex-wrap: wrap; gap: 0.5rem; font-family: var(--mono); font-size: 0.85rem; color: var(--muted); }
+.count { display: flex; gap: 1.75rem; font-variant-numeric: tabular-nums; }
+.count div { display: flex; flex-direction: column; gap: 0.15rem; }
+.count .v { font-family: var(--display); font-size: 2.2rem; font-weight: 800; line-height: 1; }
+.count .k { font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+@media (max-width: 720px) { header.hero { grid-template-columns: 1fr; } }
+
+section { padding-block: 3rem 0; display: flex; flex-direction: column; gap: 1.1rem; }
+.intro { max-width: 66ch; }
+
+/* lenses */
+.lenses { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; margin-top: 0.4rem; }
+.lens { border-top: 3px solid var(--c); padding-top: 0.8rem; display: flex; flex-direction: column; gap: 0.9rem; min-width: 0; }
+.lens > p { color: var(--muted); font-size: 0.98rem; }
+.lens dl { margin: 0; display: flex; flex-direction: column; gap: 0.75rem; }
+.lens dt { font-family: var(--display); font-weight: 700; font-size: 1rem; }
+.lens dd { margin: 0.1rem 0 0; font-size: 0.95rem; color: var(--muted); }
+@media (max-width: 760px) { .lenses { grid-template-columns: 1fr; } }
+
+/* matrix */
+.matrix-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; }
+table.matrix { border-collapse: collapse; width: 100%; min-width: 760px; font-size: 0.9rem; }
+.matrix th, .matrix td { padding: 0.55rem 0.5rem; border-bottom: 1px solid var(--rule); text-align: center; }
+.matrix thead th { font-family: var(--mono); font-weight: 600; font-size: 0.68rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); vertical-align: bottom; line-height: 1.3; }
+.matrix thead tr.groups th { font-size: 0.7rem; color: var(--ink); border-bottom: 2px solid var(--c); padding-bottom: 0.35rem; }
+.matrix th.entry, .matrix td.entry { text-align: left; padding-left: 0.9rem; white-space: nowrap; position: sticky; left: 0; z-index: 1; background: var(--surface); }
+@media (max-width: 760px) { .matrix th.entry, .matrix td.entry { box-shadow: 1px 0 0 var(--rule); } }
+.matrix td.entry { font-family: var(--display); font-weight: 700; }
+.matrix td.entry .n { font-family: var(--mono); font-weight: 400; color: var(--muted); margin-right: 0.5rem; }
+.matrix td.entry a { color: var(--ink); text-decoration: none; }
+.matrix td.entry a:hover { text-decoration: underline; }
+.matrix tbody tr:last-child td { border-bottom: 0; }
+.matrix tr.planned td.entry { color: var(--muted); font-weight: 500; }
+.dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: var(--c); }
+tr.planned .dot { background: transparent; border: 2px solid var(--c); }
+.matrix .tagbtn { font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; background: none; border: 0; padding: 0.15rem 0.2rem; cursor: pointer; border-radius: 3px; }
+.matrix .tagbtn[aria-pressed="true"] { background: var(--c); color: var(--surface); }
+.matrix tr.dim { opacity: 0.28; }
+.legend { display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; font-family: var(--mono); font-size: 0.78rem; color: var(--muted); align-items: center; }
+.legend .dot { width: 10px; height: 10px; background: var(--muted); vertical-align: -1px; margin-right: 0.35rem; }
+.legend .dot.o { background: transparent; border: 2px solid var(--muted); }
+
+/* catalogue */
+.catalogue { display: flex; flex-direction: column; border-top: 1px solid var(--ink); }
+.entry-row { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr) 15rem; gap: 1.5rem; padding-block: 1.6rem; border-bottom: 1px solid var(--rule); align-items: start; }
+.entry-row .num { font-family: var(--display); font-weight: 800; font-size: 2.4rem; line-height: 1; color: var(--muted); font-variant-numeric: tabular-nums; }
+.entry-row.published .num { color: var(--ink); }
+.entry-row .body { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
+.entry-row h3 { font-size: 1.45rem; }
+.entry-row h3 a { color: var(--ink); text-decoration: none; }
+.entry-row h3 a:hover { text-decoration: underline; }
+.entry-row .task { font-family: var(--mono); font-size: 0.85rem; color: var(--muted); }
+.entry-row .ref { font-size: 0.9rem; color: var(--muted); }
+.entry-row .side { display: flex; flex-direction: column; gap: 0.7rem; align-items: flex-start; }
+.status { font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; padding: 0.2rem 0.55rem; border-radius: 999px; border: 1px solid var(--rule); color: var(--muted); }
+.status.published { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+.status.progress { border-color: var(--warm); color: var(--warm); }
+.tags { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.tag { font-family: var(--mono); font-size: 0.7rem; padding: 0.12rem 0.45rem; border-left: 3px solid var(--c); background: var(--surface); color: var(--ink); }
+.entry-row .actions { display: flex; gap: 1rem; font-family: var(--mono); font-size: 0.85rem; }
+@media (max-width: 760px) {
+  .entry-row { grid-template-columns: 3rem minmax(0, 1fr); }
+  .entry-row .side { grid-column: 2; }
+  .entry-row .num { font-size: 1.8rem; }
+}
+
+/* protocol */
+ol.protocol { list-style: none; counter-reset: step; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1rem; }
+ol.protocol li { counter-increment: step; border-top: 1px solid var(--ink); padding-top: 0.7rem; display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.95rem; color: var(--muted); }
+ol.protocol li::before { content: counter(step, decimal-leading-zero); font-family: var(--mono); font-size: 0.75rem; color: var(--ink); }
+ol.protocol b { font-family: var(--display); color: var(--ink); font-size: 1rem; }
+@media (max-width: 860px) { ol.protocol { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 480px) { ol.protocol { grid-template-columns: 1fr; } }
+
+/* reading list */
+ul.reading { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.6rem; max-width: 76ch; }
+ul.reading li { font-size: 0.97rem; padding-left: 1rem; border-left: 2px solid var(--rule); }
+ul.reading .why { color: var(--muted); }
+footer { margin-top: 3.5rem; padding-top: 1.25rem; border-top: 1px solid var(--rule); color: var(--muted); font-size: 0.9rem; display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; }
+@media (prefers-reduced-motion: no-preference) { .matrix tr { transition: opacity 0.2s ease; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="hero">
+  <div>
+    <p class="eyebrow">Mechanistic interpretability · a series</p>
+    <h1>Toy Model Zoo</h1>
+    <p class="lede">Small neural networks trained on tasks simple enough to explain completely. Each entry trains a model from scratch, finds the algorithm it learned, and tests that explanation by breaking it.</p>
+    <p class="links"><a href="https://github.com/Zhuoyang-Ye/toy-model-zoo">Code on GitHub</a><span aria-hidden="true">·</span><a href="https://zhuoyang-ye.github.io/">Zhuoyang Ye</a></p>
+  </div>
+  <div class="count" aria-label="Series status">
+    <div><span class="v" id="nPub">0</span><span class="k">published</span></div>
+    <div><span class="v" id="nPlan">0</span><span class="k">planned</span></div>
+  </div>
+</header>
+
+<section>
+  <p class="eyebrow">Three ways to read the zoo</p>
+  <h2>Every entry sits where three questions meet</h2>
+  <p class="intro">A toy model is worth studying for what it shows about method, about training, or about the task itself. Most entries answer more than one of these, so the index below tags each one on all three.</p>
+  <div class="lenses">
+    <div class="lens" style="--c: var(--method)">
+      <h3>Method</h3>
+      <p>How the model is taken apart.</p>
+      <dl>
+        <div><dt>Model organisms</dt><dd>Deliberately small, clean networks on synthetic tasks, reverse-engineered from weights to output.</dd></div>
+        <div><dt>Circuit discovery</dt><dd>Finding the neurons, heads and weights that implement a human-readable algorithm.</dd></div>
+        <div><dt>Progress measures</dt><dd>Internal metrics that show a solution forming while the loss curve still looks flat.</dd></div>
+      </dl>
+    </div>
+    <div class="lens" style="--c: var(--phen)">
+      <h3>Training phenomenon</h3>
+      <p>What happens to the model while it learns.</p>
+      <dl>
+        <div><dt>Delayed generalization</dt><dd>Grokking: test accuracy jumps long after the training set has been memorized.</dd></div>
+        <div><dt>Phase transitions</dt><dd>Sharp switches between memorizing and generalizing regimes, set by data and regularization.</dd></div>
+        <div><dt>Simplicity bias</dt><dd>Why gradient descent with weight decay ends up preferring compact circuits over lookup tables.</dd></div>
+      </dl>
+    </div>
+    <div class="lens" style="--c: var(--task)">
+      <h3>Task</h3>
+      <p>What the model is asked to compute.</p>
+      <dl>
+        <div><dt>Algorithmic reasoning</dt><dd>Synthetic tasks with a known rule, such as modular arithmetic, parity and balanced brackets.</dd></div>
+        <div><dt>Group representations</dt><dd>Tasks defined by a group operation, where the network has to discover the group's representations.</dd></div>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<section>
+  <p class="eyebrow">Index</p>
+  <h2>Which entry covers what</h2>
+  <p class="intro">Select a column to highlight the entries that study it.</p>
+  <div class="matrix-wrap"><table class="matrix" id="matrix"></table></div>
+  <div class="legend"><span><span class="dot"></span>published</span><span><span class="dot o"></span>planned</span></div>
+</section>
+
+<section>
+  <p class="eyebrow">Catalogue</p>
+  <h2>Entries</h2>
+  <div class="catalogue" id="catalogue"></div>
+</section>
+
+<section>
+  <p class="eyebrow">Protocol</p>
+  <h2>How every entry is built</h2>
+  <ol class="protocol">
+    <li><b>Train from scratch</b>On a synthetic task with a known answer, small enough to run on a laptop CPU.</li>
+    <li><b>Find the algorithm</b>Read it out of the embeddings, neurons and logits, in a basis that fits the task.</li>
+    <li><b>Break it on purpose</b>Ablate the parts the explanation names, against random parts as a control.</li>
+    <li><b>Change one thing</b>A control run or a sweep that tests what the explanation predicts.</li>
+    <li><b>Publish all of it</b>Code, numbers and an interactive write-up, including what didn't work.</li>
+  </ol>
+</section>
+
+<section>
+  <p class="eyebrow">Reading list</p>
+  <h2>The papers behind the entries</h2>
+  <ul class="reading">
+    <li><a href="https://arxiv.org/abs/2201.02177">Power et al. (2022), Grokking: Generalization beyond overfitting on small algorithmic datasets.</a> <span class="why">The original observation.</span></li>
+    <li><a href="https://arxiv.org/abs/2301.05217">Nanda et al. (2023), Progress measures for grokking via mechanistic interpretability.</a> <span class="why">The Fourier algorithm and progress measures behind entry 01.</span></li>
+    <li><a href="https://arxiv.org/abs/2205.10343">Liu et al. (2022), Towards understanding grokking: an effective theory of representation learning.</a> <span class="why">Four learning phases and phase diagrams, the basis for entry 02.</span></li>
+    <li><a href="https://arxiv.org/abs/2309.02390">Varma et al. (2023), Explaining grokking through circuit efficiency.</a> <span class="why">Why weight decay favors the generalizing circuit, and a critical dataset size.</span></li>
+    <li><a href="https://arxiv.org/abs/2206.04817">Thilak et al. (2022), The slingshot mechanism.</a> <span class="why">Loss spikes under adaptive optimizers that can coincide with grokking.</span></li>
+    <li><a href="https://arxiv.org/abs/2306.17844">Zhong et al. (2023), The clock and the pizza.</a> <span class="why">Different circuits for the same task, the basis for entry 03.</span></li>
+    <li><a href="https://arxiv.org/abs/2302.03025">Chughtai, Chan &amp; Nanda (2023), A toy model of universality.</a> <span class="why">Group composition through representation theory, the basis for entry 04.</span></li>
+    <li><a href="https://arxiv.org/abs/2207.08799">Barak et al. (2022), Hidden progress in deep learning: SGD learns parities near the computational limit.</a> <span class="why">Hidden progress on sparse parity, the basis for entry 05.</span></li>
+  </ul>
+</section>
+
+<footer>
+  <span>Toy Model Zoo is written and maintained by <a href="https://zhuoyang-ye.github.io/">Zhuoyang Ye</a>.</span>
+  <a href="https://github.com/Zhuoyang-Ye/toy-model-zoo">Source and data on GitHub</a>
+</footer>
+</div>
+
+<script>
+// One row per entry. status: published | progress | planned.
+// tags use the keys in TAGS below.
+const ENTRIES = [
+  {
+    n: "01", title: "Grokking Mod 113", status: "published",
+    url: "https://zhuoyang-ye.github.io/grokking-mod113/", code: "https://github.com/Zhuoyang-Ye/grokking-mod113",
+    task: "(a + b) mod 113 · 1-layer transformer",
+    summary: "The model memorizes the training pairs by epoch 150 and generalizes at epoch 6,700. Inside, it adds by rotating points on a circle at five key frequencies; deleting those frequencies drops test accuracy to chance. Without weight decay, test accuracy is still 20% after 10,000 epochs.",
+    tags: ["organism", "circuits", "progress", "grokking", "phase", "simplicity", "algorithmic", "groups"],
+  },
+  {
+    n: "02", title: "Grokking Phase Diagram", status: "progress",
+    url: "", code: "https://github.com/Zhuoyang-Ye/toy-model-zoo/tree/main/entries/02-phase-diagram",
+    task: "(a + b) mod 113 · 25 runs over weight decay × training fraction",
+    summary: "The same model and task as entry 01, trained across a grid of weight decay and training-set size, to map where it memorizes, groks, or generalizes almost immediately.",
+    tags: ["organism", "grokking", "phase", "simplicity", "algorithmic"],
+  },
+  {
+    n: "03", title: "Clock or Pizza", status: "planned",
+    task: "(a + b) mod p · attention strength and width varied",
+    summary: "Modular addition has more than one circuit that solves it. Which one a model picks depends on the architecture; the question is whether you can tell from the weights alone.",
+    ref: "Builds on Zhong et al. (2023).",
+    tags: ["organism", "circuits", "algorithmic", "groups"],
+  },
+  {
+    n: "04", title: "Group Composition in S₅", status: "planned",
+    task: "g · h for permutations of 5 elements (120-element group)",
+    summary: "A non-abelian group, where Fourier modes are no longer enough: the network has to find matrix representations of the group and compose them.",
+    ref: "Builds on Chughtai, Chan & Nanda (2023).",
+    tags: ["organism", "circuits", "progress", "algorithmic", "groups"],
+  },
+  {
+    n: "05", title: "Sparse Parity", status: "planned",
+    task: "XOR of k hidden bits among n",
+    summary: "A task with no algebraic structure to exploit. Loss stays flat for a long time while a hidden quantity grows steadily, then learning happens all at once.",
+    ref: "Builds on Barak et al. (2022).",
+    tags: ["organism", "progress", "phase", "algorithmic"],
+  },
+];
+
+const TAGS = [
+  ["method", "Method", "--method", [["organism", "Model organisms"], ["circuits", "Circuit discovery"], ["progress", "Progress measures"]]],
+  ["phen", "Training phenomenon", "--phen", [["grokking", "Delayed generalization"], ["phase", "Phase transitions"], ["simplicity", "Simplicity bias"]]],
+  ["task", "Task", "--task", [["algorithmic", "Algorithmic reasoning"], ["groups", "Group representations"]]],
+];
+const tagInfo = {};
+TAGS.forEach(([g, gl, c, ts]) => ts.forEach(([k, l]) => (tagInfo[k] = { label: l, color: c })));
+const STATUS = { published: "Published", progress: "In progress", planned: "Planned" };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+document.getElementById("nPub").textContent = ENTRIES.filter(e => e.status === "published").length;
+document.getElementById("nPlan").textContent = ENTRIES.filter(e => e.status !== "published").length;
+
+// matrix
+let h = '<thead><tr class="groups"><th class="entry" rowspan="2" scope="col">Entry</th>';
+TAGS.forEach(([g, gl, c, ts]) => (h += `<th colspan="${ts.length}" scope="colgroup" style="--c: var(${c})">${gl}</th>`));
+h += "</tr><tr>";
+TAGS.forEach(([g, gl, c, ts]) => ts.forEach(([k, l]) => (h += `<th scope="col" style="--c: var(${c})"><button type="button" class="tagbtn" data-tag="${k}" aria-pressed="false">${l}</button></th>`)));
+h += "</tr></thead><tbody>";
+ENTRIES.forEach(e => {
+  const name = e.url ? `<a href="${esc(e.url)}">${esc(e.title)}</a>` : esc(e.title);
+  h += `<tr class="${e.status === "published" ? "" : "planned"}" data-tags="${e.tags.join(" ")}"><td class="entry"><span class="n">${e.n}</span>${name}</td>`;
+  TAGS.forEach(([g, gl, c, ts]) => ts.forEach(([k, l]) => {
+    h += `<td style="--c: var(${c})">${e.tags.includes(k) ? `<span class="dot" role="img" aria-label="${esc(l)}"></span>` : ""}</td>`;
+  }));
+  h += "</tr>";
+});
+document.getElementById("matrix").innerHTML = h + "</tbody>";
+
+let active = null;
+document.querySelectorAll(".tagbtn").forEach(b => b.addEventListener("click", () => {
+  active = active === b.dataset.tag ? null : b.dataset.tag;
+  document.querySelectorAll(".tagbtn").forEach(x => x.setAttribute("aria-pressed", x.dataset.tag === active));
+  document.querySelectorAll("#matrix tbody tr").forEach(r => r.classList.toggle("dim", !!active && !r.dataset.tags.split(" ").includes(active)));
+}));
+
+// catalogue
+document.getElementById("catalogue").innerHTML = ENTRIES.map(e => {
+  const title = e.url ? `<a href="${esc(e.url)}">${esc(e.title)}</a>` : esc(e.title);
+  const acts = [e.url && `<a href="${esc(e.url)}">Read the write-up →</a>`, e.code && `<a href="${esc(e.code)}">Code ↗</a>`].filter(Boolean).join("");
+  const tags = e.tags.map(t => `<span class="tag" style="--c: var(${tagInfo[t].color})">${esc(tagInfo[t].label)}</span>`).join("");
+  return `<article class="entry-row ${e.status}">
+    <span class="num" aria-hidden="true">${e.n}</span>
+    <div class="body">
+      <h3>${title}</h3>
+      <span class="task">${esc(e.task)}</span>
+      <p>${esc(e.summary)}</p>
+      ${e.ref ? `<span class="ref">${esc(e.ref)}</span>` : ""}
+      ${acts ? `<div class="actions">${acts}</div>` : ""}
+    </div>
+    <div class="side">
+      <span class="status ${e.status}">${STATUS[e.status]}</span>
+      <div class="tags">${tags}</div>
+    </div>
+  </article>`;
+}).join("");
+</script>
+</body>
+</html>

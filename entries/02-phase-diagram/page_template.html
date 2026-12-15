@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Grokking Phase Diagram</title>
+<meta name="description" content="Toy Model Zoo, entry 02: the Mod 113 transformer trained 25 times across weight decay and training-set size, mapping where it memorizes, groks, or generalizes right away.">
+<meta property="og:title" content="Grokking Phase Diagram">
+<meta property="og:description" content="Toy Model Zoo, entry 02: where a small transformer memorizes, groks, or generalizes right away.">
+<meta property="og:type" content="article">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Crect x='1' y='1' width='8' height='8' fill='%232f5d8a'/%3E%3Crect x='11' y='1' width='8' height='8' fill='%23c2571f'/%3E%3Crect x='1' y='11' width='8' height='8' fill='%239aa5b1'/%3E%3Crect x='11' y='11' width='8' height='8' fill='%232f5d8a'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@500;700;800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.27.0/plotly.min.js"></script>
+<style>
+/* Layout: single reading column (~68ch); the phase grid is the recurring object,
+   shown small in the hero and full-size, clickable, in section 1. */
+:root {
+  --paper: #f3f5f7; --surface: #ffffff; --ink: #17202b; --muted: #5a6675; --rule: #d6dce3;
+  --train: #2f5d8a; --test: #c2571f; --extra: #6b7a3a; --code-bg: #e8ecf0;
+  --ph-comp: #2f5d8a; --ph-grok: #c2571f; --ph-mem: #74808c; --ph-conf: #6b7a3a; --on-ph: #ffffff;
+  --display: "Schibsted Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --body: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #12171d; --surface: #1a2129; --ink: #e4e9ee; --muted: #98a4b2; --rule: #2c3540;
+    --train: #7fb0de; --test: #f0905a; --extra: #b3c46e; --code-bg: #222a33;
+    --ph-comp: #4f86bd; --ph-grok: #d9733a; --ph-mem: #56616d; --ph-conf: #7f8f45; --on-ph: #ffffff;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #12171d; --surface: #1a2129; --ink: #e4e9ee; --muted: #98a4b2; --rule: #2c3540;
+  --train: #7fb0de; --test: #f0905a; --extra: #b3c46e; --code-bg: #222a33;
+  --ph-comp: #4f86bd; --ph-grok: #d9733a; --ph-mem: #56616d; --ph-conf: #7f8f45; --on-ph: #ffffff;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--paper); color: var(--ink);
+  font-family: var(--body); font-size: 1.07rem; line-height: 1.62;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 4rem;
+}
+.wrap { max-width: 980px; margin: 0 auto; }
+.col { max-width: 68ch; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; line-height: 1.15; margin: 0; }
+h1 { font-size: clamp(2.2rem, 6vw, 3.6rem); font-weight: 800; letter-spacing: -0.02em; }
+h2 { font-size: 1.55rem; font-weight: 700; letter-spacing: -0.01em; }
+h3 { font-size: 1.05rem; font-weight: 700; }
+p { margin: 0; }
+a { color: var(--train); text-underline-offset: 3px; }
+.eyebrow { font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.eyebrow a { color: inherit; }
+.mono, code { font-family: var(--mono); font-size: 0.86em; }
+code { background: var(--code-bg); padding: 0.1em 0.35em; border-radius: 3px; }
+header.hero { display: grid; grid-template-columns: minmax(0, 1fr) 200px; gap: 2rem; align-items: center; padding-block: 3.5rem 2rem; border-bottom: 1px solid var(--rule); }
+.hero .lede { font-size: 1.2rem; margin-top: 1rem; max-width: 60ch; }
+.hero .byline { margin-top: 1rem; color: var(--muted); font-size: 0.95rem; }
+.hero .links { margin-top: 0.9rem; display: flex; flex-wrap: wrap; gap: 0.5rem; font-family: var(--mono); font-size: 0.85rem; color: var(--muted); }
+#miniGrid { display: grid; gap: 3px; width: 200px; max-width: 100%; }
+#miniGrid span { aspect-ratio: 1; border-radius: 2px; }
+@media (max-width: 640px) { header.hero { grid-template-columns: 1fr; } #miniGrid { width: 150px; } }
+.facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-bottom: 1px solid var(--rule); padding-block: 1.25rem; }
+.facts div { padding-inline: 0 1rem; display: flex; flex-direction: column; gap: 0.2rem; }
+.facts .v { font-family: var(--display); font-size: 1.6rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.facts .k { font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+@media (max-width: 640px) { .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 1rem; } }
+section { padding-block: 2.75rem 0; display: flex; flex-direction: column; gap: 1rem; }
+.fig { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 1rem; min-width: 0; }
+.plot { width: 100%; height: 320px; }
+.cap { font-size: 0.9rem; color: var(--muted); max-width: 72ch; }
+
+/* phase map */
+.mapwrap { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+@media (max-width: 800px) { .mapwrap { grid-template-columns: 1fr; } }
+.metric { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.9rem; }
+.chip { font-family: var(--mono); font-size: 0.8rem; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); border-radius: 999px; padding: 0.25rem 0.7rem; cursor: pointer; }
+.chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.chip:focus-visible, .cell:focus-visible { outline: 2px solid var(--test); outline-offset: 2px; }
+.map { display: grid; grid-template-columns: 3.2rem repeat(var(--nx), minmax(0, 1fr)); gap: 4px; align-items: stretch; }
+.map .ylab, .map .xlab { font-family: var(--mono); font-size: 0.75rem; color: var(--muted); display: flex; align-items: center; font-variant-numeric: tabular-nums; }
+.map .ylab { justify-content: flex-end; padding-right: 0.4rem; }
+.map .xlab { justify-content: center; padding-top: 0.2rem; }
+.cell { aspect-ratio: 1; border: 0; border-radius: 4px; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.1rem; font-family: var(--mono); color: var(--on-ph); padding: 0.2rem; min-width: 0; }
+.cell .big { font-size: clamp(0.72rem, 1.9vw, 0.95rem); font-weight: 600; font-variant-numeric: tabular-nums; }
+.cell .small { font-size: 0.62rem; opacity: 0.85; }
+.cell[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--paper), 0 0 0 5px var(--ink); }
+.axisname { font-family: var(--mono); font-size: 0.75rem; color: var(--muted); }
+.axisname.x { text-align: center; margin-top: 0.4rem; padding-left: 3.2rem; }
+.phlegend { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin-top: 0.8rem; font-family: var(--mono); font-size: 0.78rem; color: var(--muted); }
+.phlegend i { display: inline-block; width: 11px; height: 11px; border-radius: 2px; margin-right: 0.35rem; vertical-align: -1px; }
+.detail h3 { margin-bottom: 0.2rem; }
+.detail .meta { font-family: var(--mono); font-size: 0.8rem; color: var(--muted); }
+.detail .plot { height: 260px; }
+.badge { font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.05em; text-transform: uppercase; padding: 0.15rem 0.5rem; border-radius: 999px; color: var(--on-ph); }
+
+table { border-collapse: collapse; font-size: 0.95rem; width: 100%; }
+.tbl { overflow-x: auto; }
+th, td { text-align: left; padding: 0.45rem 0.9rem 0.45rem 0; border-bottom: 1px solid var(--rule); font-variant-numeric: tabular-nums; vertical-align: top; }
+th { font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+td.num { font-family: var(--mono); }
+pre.code { background: var(--code-bg); padding: 0.9rem 1rem; border-radius: 6px; overflow-x: auto; font-family: var(--mono); font-size: 0.82rem; line-height: 1.5; margin: 0; }
+footer { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--rule); color: var(--muted); font-size: 0.9rem; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="hero">
+  <div>
+    <p class="eyebrow"><a href="../">Toy Model Zoo</a> · Entry 02</p>
+    <h1>Grokking Phase Diagram</h1>
+    <p class="lede"><!--LEDE--></p>
+    <p class="byline">Same model, task and seed as <a href="https://zhuoyang-ye.github.io/grokking-mod113/">entry 01</a>. Only the training fraction and the weight decay change.</p>
+    <p class="links"><a href="https://github.com/Zhuoyang-Ye/toy-model-zoo/tree/main/entries/02-phase-diagram">Code and data</a><span aria-hidden="true">·</span><a href="../">All entries</a><span aria-hidden="true">·</span><a href="https://zhuoyang-ye.github.io/">Zhuoyang Ye</a></p>
+  </div>
+  <div id="miniGrid" role="img" aria-label="Thumbnail of the phase diagram"></div>
+</header>
+
+<div class="facts">
+  <div><span class="v" data-k="n_runs"></span><span class="k">training runs</span></div>
+  <div><span class="v" data-k="n_gen"></span><span class="k">reached 99% test acc</span></div>
+  <div><span class="v" data-k="fastest"></span><span class="k">fastest to generalize</span></div>
+  <div><span class="v" data-k="repro"></span><span class="k">entry 01 cell, re-run</span></div>
+</div>
+
+<section>
+  <p class="eyebrow">1 · The map</p>
+  <h2>Two knobs decide what the model learns</h2>
+  <div class="col"><!--MAP_TEXT--></div>
+  <div class="fig">
+    <div class="mapwrap">
+      <div>
+        <div class="metric" role="group" aria-label="What the cells show">
+          <button class="chip" type="button" data-m="t_gen" aria-pressed="true">Epochs to generalize</button>
+          <button class="chip" type="button" data-m="delay" aria-pressed="false">Grokking delay</button>
+          <button class="chip" type="button" data-m="acc" aria-pressed="false">Final test accuracy</button>
+          <button class="chip" type="button" data-m="norm" aria-pressed="false">Final weight norm</button>
+        </div>
+        <div class="map" id="map"></div>
+        <div class="axisname x">fraction of all 12,769 pairs used for training</div>
+        <div class="phlegend" id="phLegend"></div>
+      </div>
+      <div class="detail" id="detail">
+        <h3 id="dTitle"></h3>
+        <p class="meta" id="dMeta"></p>
+        <div id="dPlot" class="plot"></div>
+        <p class="cap" id="dCap"></p>
+      </div>
+    </div>
+  </div>
+  <p class="cap" id="mapCap"></p>
+</section>
+
+<section>
+  <p class="eyebrow">2 · Reading the phases</p>
+  <h2>Four ways a run can end</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Phase</th><th>Rule used here</th><th>Runs</th></tr></thead>
+    <tbody id="phaseRows"></tbody>
+  </table></div>
+  <p class="cap">The names follow Liu et al. (2022), who described the same four phases on phase diagrams over data and regularization. Accuracy is checked every 50 epochs, so every time on this page is a multiple of 50. A run that never reaches a threshold within <span data-k="cap"></span> epochs is counted as not reaching it, which says nothing about what would happen with longer training.</p>
+</section>
+
+<!--EXTRA_SECTIONS-->
+
+<section>
+  <p class="eyebrow">Setup and limits</p>
+  <h2>How this was run</h2>
+  <div class="tbl"><table><tbody>
+    <tr><th>Task</th><td><span class="mono">[a, b, =] → (a + b) mod 113</span>, a random fraction of all pairs for training, the rest for testing</td></tr>
+    <tr><th>Model</th><td>Entry 01's model: 1 layer, d_model 128, 4 heads × 32, MLP 512 (ReLU), no LayerNorm</td></tr>
+    <tr><th>Optimizer</th><td>Full-batch AdamW, lr 1e-3, β = (0.9, 0.98), 10-step warm-up, weight decay as on the map</td></tr>
+    <tr><th>Grid</th><td>Training fraction <span data-k="fracs"></span> × weight decay <span data-k="wds"></span></td></tr>
+    <tr><th>Stopping</th><td>When both train and test accuracy have reached 99%, or at <span data-k="cap"></span> epochs</td></tr>
+    <tr><th>Seeds</th><td>One (seed 0) for every cell: data split and initialization match entry 01</td></tr>
+    <tr><th>Compute</th><td><span data-k="cpu"></span> CPU-hours on 2 cores</td></tr>
+  </tbody></table></div>
+  <p class="col"><b>Limits.</b> Each cell is a single seed, so a boundary that falls between two cells could move with another seed. The epoch cap means "did not generalize" only holds up to <span data-k="cap"></span> epochs. The 1,000-epoch line between comprehension and grokking is a choice made for this page; the map's "grokking delay" view shows the raw numbers so you can draw it elsewhere.</p>
+  <pre class="code">cd entries/02-phase-diagram
+python sweep.py          # 25 runs, resumable; ~2.5 h on 2 CPU cores
+python analyze.py        # results/summary.json + phase_diagram.png
+python build_page.py     # this page</pre>
+  <footer>Part of <a href="../">Toy Model Zoo</a> by <a href="https://zhuoyang-ye.github.io/">Zhuoyang Ye</a>. References: Liu et al. (2022), Towards understanding grokking; Varma et al. (2023), Explaining grokking through circuit efficiency; Nanda et al. (2023), Progress measures for grokking via mechanistic interpretability; Power et al. (2022), Grokking.</footer>
+</section>
+</div>
+
+<script>
+const D = /*DATA*/null;
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const pct = x => (100 * x).toFixed(1) + "%";
+const fmt = n => n == null ? "—" : n.toLocaleString("en-US");
+const PH = {
+  comprehension: { label: "Comprehension", color: "--ph-comp", rule: `Train and test both reach 99%, test lags by less than ${D.delay_grok.toLocaleString()} epochs` },
+  grokking: { label: "Grokking", color: "--ph-grok", rule: `Train and test both reach 99%, test lags by ${D.delay_grok.toLocaleString()} epochs or more` },
+  memorization: { label: "Memorization", color: "--ph-mem", rule: `Train reaches 99%, test does not within ${D.cap.toLocaleString()} epochs` },
+  confusion: { label: "Confusion", color: "--ph-conf", rule: `Train does not reach 99% within ${D.cap.toLocaleString()} epochs` },
+};
+const cellAt = (f, w) => D.cells.find(c => c.frac === f && c.wd === w);
+const wdsDesc = [...D.wds].sort((a, b) => b - a);
+
+// numbers
+const nGen = D.cells.filter(c => c.t_gen != null).length;
+const K = {
+  n_runs: D.n_runs, n_gen: `${nGen} / ${D.n_runs}`,
+  fastest: D.fastest ? `epoch ${fmt(D.fastest.t_gen)}` : "—",
+  repro: D.repro && D.repro.t_gen != null ? `epoch ${fmt(D.repro.t_gen)}` : "not within cap",
+  cap: fmt(D.cap), cpu: D.total_cpu_hours,
+  fracs: D.fracs.map(f => Math.round(f * 100) + "%").join(", "),
+  wds: D.wds.map(w => String(w)).join(", "),
+};
+document.querySelectorAll("[data-k]").forEach(el => { if (K[el.dataset.k] !== undefined) el.textContent = K[el.dataset.k]; });
+
+// mini grid in hero
+(function () {
+  const g = document.getElementById("miniGrid");
+  g.style.gridTemplateColumns = `repeat(${D.fracs.length}, 1fr)`;
+  g.innerHTML = wdsDesc.map(w => D.fracs.map(f => { const c = cellAt(f, w); return `<span style="background: var(${PH[c.phase].color})"></span>`; }).join("")).join("");
+})();
+
+// legend + phase table
+document.getElementById("phLegend").innerHTML = Object.entries(PH).map(([k, p]) => `<span><i style="background: var(${p.color})"></i>${p.label} (${D.counts[k]})</span>`).join("");
+document.getElementById("phaseRows").innerHTML = Object.entries(PH).map(([k, p]) =>
+  `<tr><td><span class="badge" style="background: var(${p.color})">${p.label}</span></td><td>${p.rule}</td><td class="num">${D.counts[k]}</td></tr>`).join("");
+
+// map
+let metric = "t_gen", sel = cellAt(D.entry01.frac, D.entry01.wd) || D.cells[0];
+const METRIC = {
+  t_gen: { big: c => fmt(c.t_gen), small: c => c.t_gen == null ? "not within cap" : "epochs", cap: "Each cell shows the first epoch at which test accuracy reached 99%." },
+  delay: { big: c => c.delay == null ? "—" : fmt(c.delay), small: c => c.delay == null ? "" : "epochs late", cap: "Each cell shows how many epochs test accuracy reached 99% after train accuracy did." },
+  acc: { big: c => pct(c.final_test_acc), small: c => "test acc", cap: "Each cell shows test accuracy when the run stopped." },
+  norm: { big: c => c.final_weight_norm.toFixed(1), small: c => "‖w‖", cap: "Each cell shows the total weight norm when the run stopped." },
+};
+function drawMap() {
+  const m = document.getElementById("map");
+  m.style.setProperty("--nx", D.fracs.length);
+  let h = "";
+  wdsDesc.forEach(w => {
+    h += `<div class="ylab">${w}</div>`;
+    D.fracs.forEach(f => {
+      const c = cellAt(f, w), on = c === sel;
+      const tag = (f === D.entry01.frac && w === D.entry01.wd) ? " · entry 01" : "";
+      h += `<button type="button" class="cell" aria-pressed="${on}" data-f="${f}" data-w="${w}" style="background: var(${PH[c.phase].color})"
+        aria-label="training fraction ${Math.round(f * 100)}%, weight decay ${w}: ${PH[c.phase].label}${tag}">
+        <span class="big">${METRIC[metric].big(c)}</span><span class="small">${METRIC[metric].small(c)}${tag ? "<br>entry 01" : ""}</span></button>`;
+    });
+  });
+  h += `<div class="ylab" style="font-size:0.65rem">wd ↑</div>` + D.fracs.map(f => `<div class="xlab">${Math.round(f * 100)}%</div>`).join("");
+  m.innerHTML = h;
+  m.querySelectorAll(".cell").forEach(b => b.addEventListener("click", () => { sel = cellAt(+b.dataset.f, +b.dataset.w); drawMap(); drawDetail(); }));
+  document.getElementById("mapCap").textContent = METRIC[metric].cap + " Rows are weight decay (0 at the bottom), columns are training fraction. Select a cell to see its training curves.";
+}
+document.querySelectorAll(".metric .chip").forEach(b => b.addEventListener("click", () => {
+  metric = b.dataset.m; document.querySelectorAll(".metric .chip").forEach(x => x.setAttribute("aria-pressed", x === b)); drawMap();
+}));
+
+function layout(extra = {}) {
+  const ink = css("--ink"), muted = css("--muted"), rule = css("--rule");
+  return Object.assign({
+    paper_bgcolor: "rgba(0,0,0,0)", plot_bgcolor: "rgba(0,0,0,0)",
+    font: { family: css("--mono") || "monospace", size: 11, color: muted },
+    margin: { l: 48, r: 44, t: 28, b: 40 }, legend: { orientation: "h", y: 1.16, x: 0, font: { color: ink } },
+    xaxis: { gridcolor: rule, zerolinecolor: rule, linecolor: rule }, yaxis: { gridcolor: rule, zerolinecolor: rule, linecolor: rule },
+  }, extra);
+}
+const cfg = { displayModeBar: false, responsive: true };
+const ax = (t, e = {}) => Object.assign({ title: { text: t, font: { size: 11 } }, gridcolor: css("--rule"), zerolinecolor: css("--rule"), linecolor: css("--rule") }, e);
+const COL = Object.fromEntries(D.log_columns.map((k, i) => [k, i]));
+function drawDetail() {
+  const c = sel, ep = c.curve.map(r => r[COL.epoch]);
+  document.getElementById("dTitle").innerHTML = `${Math.round(c.frac * 100)}% data · weight decay ${c.wd} <span class="badge" style="background: var(${PH[c.phase].color}); vertical-align: 2px; margin-left: 0.3rem">${PH[c.phase].label}</span>`;
+  document.getElementById("dMeta").textContent = `train ≥ 99% at ${c.t_mem == null ? "—" : "epoch " + fmt(c.t_mem)} · test ≥ 99% at ${c.t_gen == null ? "—" : "epoch " + fmt(c.t_gen)} · stopped at ${fmt(c.stopped_at)}`;
+  const vl = x => ({ type: "line", x0: x, x1: x, yref: "paper", y0: 0, y1: 1, line: { color: css("--muted"), width: 1, dash: "dot" } });
+  const shapes = [c.t_mem, c.t_gen].filter(x => x != null).map(vl);
+  Plotly.react("dPlot", [
+    { x: ep, y: c.curve.map(r => r[COL.train_acc]), name: "train acc", line: { color: css("--train"), width: 2 } },
+    { x: ep, y: c.curve.map(r => r[COL.test_acc]), name: "test acc", line: { color: css("--test"), width: 2 } },
+    { x: ep, y: c.curve.map(r => r[COL.weight_norm]), name: "‖w‖", yaxis: "y2", line: { color: css("--muted"), width: 1.5, dash: "dash" } },
+  ], layout({ xaxis: ax("epoch"), yaxis: ax("accuracy", { range: [0, 1.03] }),
+    yaxis2: { overlaying: "y", side: "right", showgrid: false, linecolor: css("--rule"), title: { text: "‖w‖", font: { size: 11 } } }, shapes }), cfg);
+  document.getElementById("dCap").textContent = "Dotted lines mark the epochs train and test accuracy first reached 99%. The dashed line is the total weight norm (right axis).";
+}
+/*EXTRA_JS*/
+function drawAll() { drawMap(); drawDetail(); if (window.drawExtra) window.drawExtra(); }
+drawAll();
+const mq = window.matchMedia("(prefers-color-scheme: dark)");
+mq.addEventListener && mq.addEventListener("change", drawAll);
+new MutationObserver(drawAll).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+</script>
+</body>
+</html>
