@@ -7,11 +7,15 @@ gradient symmetry
     E_a + E_b, so the two gradients match (near 1). The clock multiplies the two
     inputs' rotations, so they differ.
 
-distance dependence
-    The fraction of variance in the correct-answer logit (centered over all
-    candidate answers) explained by the difference d = (a - b) mod p. Clock: the
-    correct logit doesn't care about a - b (near 0). Pizza: its confidence scales
-    with |cos(w (a - b) / 2)|, so a - b explains much of it.
+distance irrelevance (Zhong et al.'s Definition 4.2)
+    q = mean over d of std(correct logit | a - b = d) / std(correct logit), with
+    the raw correct-answer logit Q[a, b, (a + b) mod p]. Clock: the correct logit
+    doesn't care about a - b, so the spread within each d matches the overall
+    spread (q near 1). Pizza: its confidence follows |cos(w (a - b) / 2)|, so
+    pairs with the same a - b agree with each other (q lower).
+
+classification (Zhong et al.'s rule): pizza if gradient symmetry > 0.98 and
+    distance irrelevance < 0.6, otherwise clock.
 
 Writes results/summary.json and results/clock_or_pizza.png.
 """
@@ -76,13 +80,17 @@ def analyze_run(path):
     d = ((a - b) % p).numpy()
     by_d = np.array([q[d == k].mean() for k in range(p)])
     dist_dep = float(((by_d[d] - q.mean()) ** 2).mean() / q.var())
+    raw = logits.gather(1, labels[:, None])[:, 0].numpy()
+    dist_irr = float(np.mean([raw[d == k].std() for k in range(p)]) / raw.std())
     norms = fourier_norms(model, p)
     order = np.argsort(-norms)
     top = [int(k) + 1 for k in order[:6]]
     share = float((norms[order[:5]] ** 2).sum() / (norms ** 2).sum())
     out = dict(alpha=alpha, seed=res["seed"], test_acc=test_acc, final_test_loss=res["final_test_loss"],
                grad_symmetry=round(sym_correct, 4), grad_symmetry_random_c=round(sym_random, 4),
-               distance_dependence=round(dist_dep, 4), top_freqs=top, top5_share=round(share, 4),
+               distance_dependence=round(dist_dep, 4), distance_irrelevance=round(dist_irr, 4),
+               algorithm="pizza" if (sym_random > 0.98 and dist_irr < 0.6) else "clock",
+               top_freqs=top, top5_share=round(share, 4),
                by_distance=[round(float(v / q.mean()), 4) for v in by_d], seconds=res["seconds"],
                curve=res["log"])
     # extras for the page, kept small
@@ -103,8 +111,8 @@ def main():
     paths = sorted(glob.glob(os.path.join(HERE, "runs", "*.json")))
     runs = [analyze_run(pth) for pth in paths]
     for r in runs:
-        print(f"alpha {r['alpha']:.2f} seed {r['seed']}: acc {r['test_acc']:.4f} | grad sym {r['grad_symmetry']:.3f} "
-              f"(random c {r['grad_symmetry_random_c']:.3f}) | distance dep {r['distance_dependence']:.3f} | freqs {r['top_freqs'][:5]}")
+        print(f"alpha {r['alpha']:.2f} seed {r['seed']}: acc {r['test_acc']:.4f} | grad sym {r['grad_symmetry_random_c']:.3f} "
+              f"| distance irrelevance {r['distance_irrelevance']:.3f} | {r['algorithm']} | freqs {r['top_freqs'][:5]}")
     os.makedirs(os.path.join(HERE, "results"), exist_ok=True)
     keep_grid = {(1.0, 0), (0.0, 0)}
     slim = [{k: v for k, v in r.items() if k not in ("correct_logit_grid", "circle") or (r["alpha"], r["seed"]) in keep_grid}
@@ -114,9 +122,10 @@ def main():
 
     fig, ax = plt.subplots(1, 2, figsize=(10, 3.8))
     for r in runs:
-        ax[0].scatter(r["grad_symmetry"], r["distance_dependence"], c=[plt.cm.viridis(r["alpha"])], s=60, edgecolors="k")
-        ax[0].annotate(f"α={r['alpha']:g}", (r["grad_symmetry"], r["distance_dependence"]), fontsize=7, xytext=(4, 4), textcoords="offset points")
-    ax[0].set_xlabel("gradient symmetry"); ax[0].set_ylabel("distance dependence")
+        ax[0].scatter(r["grad_symmetry_random_c"], r["distance_irrelevance"], c=[plt.cm.viridis(r["alpha"])], s=60, edgecolors="k")
+        ax[0].annotate(f"α={r['alpha']:g}", (r["grad_symmetry_random_c"], r["distance_irrelevance"]), fontsize=7, xytext=(4, 4), textcoords="offset points")
+    ax[0].axvline(0.98, ls=":", c="gray"); ax[0].axhline(0.6, ls=":", c="gray")
+    ax[0].set_xlabel("gradient symmetry"); ax[0].set_ylabel("distance irrelevance")
     for r in runs:
         if r["seed"] == 0:
             ax[1].plot(range(len(r["by_distance"])), r["by_distance"], color=plt.cm.viridis(r["alpha"]), label=f"α={r['alpha']:g}")

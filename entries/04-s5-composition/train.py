@@ -19,6 +19,7 @@ sys.path.insert(0, os.path.join(HERE, "..", ".."))
 def build_model(N=120, d_embed=256, d_hidden=128):
     import torch
     import torch.nn as nn
+    import torch.nn.functional as F
 
     class GroupMLP(nn.Module):
         def __init__(self):
@@ -30,7 +31,8 @@ def build_model(N=120, d_embed=256, d_hidden=128):
             self.W_U = nn.Parameter(torch.randn(d_hidden, N) / d_hidden ** 0.5)
 
         def forward(self, a, b, cache=None):
-            x = torch.cat([self.W_left[a], self.W_right[b]], dim=-1)
+            # F.embedding rather than W[a]: its backward pass is deterministic on CPU, so runs reproduce exactly
+            x = torch.cat([F.embedding(a, self.W_left), F.embedding(b, self.W_right)], dim=-1)
             h = torch.relu(x @ self.W_in + self.b_in)
             if cache is not None:
                 cache["hidden"] = h
@@ -69,8 +71,19 @@ def train_one(cfg):
     model = build_model()
     opt = torch.optim.AdamW(model.parameters(), lr=1e-3, weight_decay=cfg["wd"], betas=(0.9, 0.98))
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(s / 10, 1))
-    log, t_mem, t_gen, stop_at, t0 = [], None, None, cfg["cap"], time.time()
-    for epoch in range(cfg["cap"] + 1):
+    log, t_mem, t_gen, stop_at, t0, start, cpu_before = [], None, None, cfg["cap"], time.time(), 0, 0.0
+    partial = out + ".partial.pt"
+    if os.path.exists(partial):  # resume an interrupted run exactly (full-batch training has no randomness)
+        ck = torch.load(partial, weights_only=False)
+        model.load_state_dict(ck["model"]); opt.load_state_dict(ck["opt"]); sched.load_state_dict(ck["sched"])
+        log, t_mem, t_gen, stop_at, start, cpu_before = ck["log"], ck["t_mem"], ck["t_gen"], ck["stop_at"], ck["epoch"], ck["cpu"]
+        print(f"seed{seed}: resuming at epoch {start}", flush=True)
+    c0 = time.process_time()
+    for epoch in range(start, cfg["cap"] + 1):
+        if epoch % 500 == 0 and epoch > start:
+            torch.save(dict(model=model.state_dict(), opt=opt.state_dict(), sched=sched.state_dict(), log=log, t_mem=t_mem,
+                            t_gen=t_gen, stop_at=stop_at, epoch=epoch, cpu=cpu_before + time.process_time() - c0), partial + ".tmp")
+            os.replace(partial + ".tmp", partial)
         logits = model(a[tr], b[tr])
         loss = F.cross_entropy(logits.double(), c[tr])
         if epoch % 100 == 0 or epoch == stop_at:
@@ -97,10 +110,13 @@ def train_one(cfg):
     torch.save(model.state_dict(), out + ".pt")
     res = dict(seed=seed, frac=cfg["frac"], wd=cfg["wd"], cap=cfg["cap"], t_mem=t_mem, t_gen=t_gen, stopped_at=log[-1][0],
                final_test_acc=log[-1][4], final_test_loss=log[-1][2], seconds=round(time.time() - t0, 1),
+               cpu_seconds=round(cpu_before + time.process_time() - c0, 1),
                log_columns=["epoch", "train_loss", "test_loss", "train_acc", "test_acc", "weight_norm"], log=log)
     with open(out + ".json.tmp", "w") as f:
         json.dump(res, f)
     os.replace(out + ".json.tmp", out + ".json")
+    if os.path.exists(partial):
+        os.remove(partial)
     print(f"seed{seed}: t_mem={t_mem} t_gen={t_gen} stop={log[-1][0]} test_acc={log[-1][4]:.4f} ({res['seconds']:.0f}s)", flush=True)
     return out
 

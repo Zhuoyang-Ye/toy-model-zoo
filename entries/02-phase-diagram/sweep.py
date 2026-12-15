@@ -11,7 +11,9 @@ lr 1e-3, betas (0.9, 0.98), seed 0 for both the data split and the init.
 So the cell (frac 0.3, wd 1.0) is a re-run of entry 01.
 
 A run stops once both thresholds are reached, or at --cap epochs.
-Results are written per run to runs/, so the sweep can resume.
+Results are written per run to runs/, and each run in progress saves a resumable
+checkpoint every 500 epochs, so an interrupted sweep picks up where it stopped.
+Training is full-batch and deterministic given the seed, so resuming is exact.
 
     python sweep.py                 # full grid, 2 worker processes
     python sweep.py --workers 1     # one at a time
@@ -48,8 +50,19 @@ def train_one(cfg):
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(s / 10, 1))
     xtr, ytr, xte, yte = tokens[tr], labels[tr], tokens[te], labels[te]
 
-    log, t_mem, t_gen, t0 = [], None, None, time.time()
-    for epoch in range(cap + 1):
+    log, t_mem, t_gen, t0, start, cpu_before = [], None, None, time.time(), 0, 0.0
+    partial = out.replace(".json", ".partial.pt")
+    if os.path.exists(partial):
+        ck = torch.load(partial, weights_only=False)
+        model.load_state_dict(ck["model"]); opt.load_state_dict(ck["opt"]); sched.load_state_dict(ck["sched"])
+        log, t_mem, t_gen, start, cpu_before = ck["log"], ck["t_mem"], ck["t_gen"], ck["epoch"], ck["cpu"]
+        print(f"{run_name(frac, wd)}: resuming at epoch {start}", flush=True)
+    c0 = time.process_time()
+    for epoch in range(start, cap + 1):
+        if epoch % 500 == 0 and epoch > start:
+            torch.save(dict(model=model.state_dict(), opt=opt.state_dict(), sched=sched.state_dict(), log=log,
+                            t_mem=t_mem, t_gen=t_gen, epoch=epoch, cpu=cpu_before + time.process_time() - c0), partial + ".tmp")
+            os.replace(partial + ".tmp", partial)
         logits = model(xtr)
         loss = F.cross_entropy(logits.double(), ytr)
         if epoch % 50 == 0 or epoch == cap:
@@ -78,13 +91,15 @@ def train_one(cfg):
     res = dict(frac=frac, wd=wd, p=p, seed=seed, cap=cap, t_mem=t_mem, t_gen=t_gen,
                stopped_at=last[0], final_train_loss=last[1], final_test_loss=last[2],
                final_train_acc=last[3], final_test_acc=last[4], final_weight_norm=last[5],
-               seconds=round(time.time() - t0, 1),
+               seconds=round(time.time() - t0, 1), cpu_seconds=round(cpu_before + time.process_time() - c0, 1),
                log_columns=["epoch", "train_loss", "test_loss", "train_acc", "test_acc", "weight_norm"],
                log=log)
     tmp = out + ".tmp"
     with open(tmp, "w") as f:
         json.dump(res, f)
     os.replace(tmp, out)
+    if os.path.exists(partial):
+        os.remove(partial)
     print(f"{run_name(frac, wd)}: t_mem={t_mem} t_gen={t_gen} stop={last[0]} "
           f"test_acc={last[4]:.3f} |w|={last[5]:.1f} ({res['seconds']:.0f}s)", flush=True)
     return out
@@ -101,8 +116,9 @@ def main():
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)
 
-    # Most expensive (large frac, likely to hit the cap) first, for load balance.
-    grid = sorted(itertools.product(FRACS, WDS), key=lambda c: (c[1] >= 1.0, -c[0]))
+    # Runs with weight decay first (larger fractions first), then the no-weight-decay row,
+    # which always runs to the cap and costs about half the sweep.
+    grid = sorted(itertools.product(FRACS, WDS), key=lambda c: (c[1] == 0.0, -c[0], c[1]))
     cfgs = [dict(frac=f, wd=w, cap=args.cap, p=args.p, seed=args.seed, threads=args.threads, out=args.out)
             for f, w in grid]
     todo = [c for c in cfgs if not os.path.exists(os.path.join(args.out, run_name(c["frac"], c["wd"]) + ".json"))]

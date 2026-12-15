@@ -37,7 +37,8 @@ def downsample(log, every=4):
 
 def main(runs_dir=RUNS, out_dir=OUT):
     os.makedirs(out_dir, exist_ok=True)
-    runs = [json.load(open(f)) for f in sorted(glob.glob(os.path.join(runs_dir, "*.json")))]
+    files = sorted(glob.glob(os.path.join(runs_dir, "*.json")))
+    runs = [json.load(open(f)) for f in files]
     fracs = sorted({r["frac"] for r in runs})
     wds = sorted({r["wd"] for r in runs})
     cells = []
@@ -61,7 +62,8 @@ def main(runs_dir=RUNS, out_dir=OUT):
         fastest=dict(frac=fastest["frac"], wd=fastest["wd"], t_gen=fastest["t_gen"]) if fastest else None,
         entry01=ENTRY01, repro=dict(t_mem=repro["t_mem"], t_gen=repro["t_gen"]) if repro else None,
         log_columns=runs[0]["log_columns"] if runs else None,
-        total_cpu_hours=round(sum(c["seconds"] for c in cells) / 3600, 2),
+        # wall-clock span of the sweep: earliest run start to latest run finish (runs share 2 CPU cores)
+        wall_hours=round((max(os.path.getmtime(f) for f in files) - min(os.path.getmtime(f) - json.load(open(f))["seconds"] for f in files)) / 3600, 1) if runs else None,
         cells=cells,
     )
     json.dump(summary, open(os.path.join(out_dir, "summary.json"), "w"), separators=(",", ":"))
@@ -84,7 +86,7 @@ def main(runs_dir=RUNS, out_dir=OUT):
     plt.tight_layout(); plt.savefig(os.path.join(out_dir, "phase_diagram.png"), dpi=140); plt.close()
 
     print(f"{len(cells)} runs | phases {counts} | fastest {summary['fastest']} | "
-          f"entry-01 cell re-run: {summary['repro']} (entry 01: t_mem 150, t_gen 6700) | {summary['total_cpu_hours']} CPU-h")
+          f"entry-01 cell re-run: {summary['repro']} (entry 01: t_mem 150, t_gen 6700) | {summary['wall_hours']} h wall clock")
     return summary
 
 

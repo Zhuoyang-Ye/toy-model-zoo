@@ -178,11 +178,11 @@ footer { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--rul
     <tr><th>Grid</th><td>Training fraction <span data-k="fracs"></span> × weight decay <span data-k="wds"></span></td></tr>
     <tr><th>Stopping</th><td>When both train and test accuracy have reached 99%, or at <span data-k="cap"></span> epochs</td></tr>
     <tr><th>Seeds</th><td>One (seed 0) for every cell: data split and initialization match entry 01</td></tr>
-    <tr><th>Compute</th><td><span data-k="cpu"></span> CPU-hours on 2 cores</td></tr>
+    <tr><th>Compute</th><td>About <span data-k="wall"></span> hours of wall-clock time, two runs at a time on 2 shared CPU cores</td></tr>
   </tbody></table></div>
   <p class="col"><b>Limits.</b> Each cell is a single seed, so a boundary that falls between two cells could move with another seed. The epoch cap means "did not generalize" only holds up to <span data-k="cap"></span> epochs. The 1,000-epoch line between comprehension and grokking is a choice made for this page; the map's "grokking delay" view shows the raw numbers so you can draw it elsewhere.</p>
   <pre class="code">cd entries/02-phase-diagram
-python sweep.py          # 25 runs, resumable; ~2.5 h on 2 CPU cores
+python sweep.py          # 25 runs, resumable; a few hours on 2 CPU cores
 python analyze.py        # results/summary.json + phase_diagram.png
 python build_page.py     # this page</pre>
   <footer>Part of <a href="../">Toy Model Zoo</a> by <a href="https://zhuoyang-ye.github.io/">Zhuoyang Ye</a>. References: Liu et al. (2022), Towards understanding grokking; Varma et al. (2023), Explaining grokking through circuit efficiency; Nanda et al. (2023), Progress measures for grokking via mechanistic interpretability; Power et al. (2022), Grokking.</footer>
@@ -209,7 +209,7 @@ const K = {
   n_runs: D.n_runs, n_gen: `${nGen} / ${D.n_runs}`,
   fastest: D.fastest ? `epoch ${fmt(D.fastest.t_gen)}` : "—",
   repro: D.repro && D.repro.t_gen != null ? `epoch ${fmt(D.repro.t_gen)}` : "not within cap",
-  cap: fmt(D.cap), cpu: D.total_cpu_hours,
+  cap: fmt(D.cap), wall: D.wall_hours,
   fracs: D.fracs.map(f => Math.round(f * 100) + "%").join(", "),
   wds: D.wds.map(w => String(w)).join(", "),
 };

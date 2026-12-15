@@ -262,9 +262,10 @@ const ENTRIES = [
     tags: ["organism", "grokking", "phase", "simplicity", "algorithmic"],
   },
   {
-    n: "03", title: "Clock or Pizza", status: "planned",
-    task: "(a + b) mod p · attention strength and width varied",
-    summary: "Modular addition has more than one circuit that solves it. Which one a model picks depends on the architecture; the question is whether you can tell from the weights alone.",
+    n: "03", title: "Clock or Pizza", status: "published",
+    url: "03-clock-or-pizza/", code: "https://github.com/Zhuoyang-Ye/toy-model-zoo/tree/main/entries/03-clock-or-pizza",
+    task: "(a + b) mod 59 · attention from uniform to fully learned · 10 runs",
+    summary: "Modular addition has two known circuits. Turning attention up from zero moves a transformer steadily from the pizza toward the clock on both of Zhong et al.'s diagnostics. By their rule only the uniform-attention models are pizzas, but the change is gradual, which points to models that mix the two.",
     ref: "Builds on Zhong et al. (2023).",
     tags: ["organism", "circuits", "algorithmic", "groups"],
   },

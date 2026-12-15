@@ -12,7 +12,7 @@ by breaking it.
 |---|---|---|---|
 | 01 | [Grokking Mod 113](https://zhuoyang-ye.github.io/grokking-mod113/) ([code](https://github.com/Zhuoyang-Ye/grokking-mod113)) | (a + b) mod 113, 1-layer transformer | Published |
 | 02 | [Grokking Phase Diagram](entries/02-phase-diagram/) | Same model, 25 runs over weight decay × training fraction | In progress |
-| 03 | Clock or Pizza | (a + b) mod p with attention strength and width varied | Planned |
+| 03 | [Clock or Pizza](https://zhuoyang-ye.github.io/toy-model-zoo/03-clock-or-pizza/) ([code](entries/03-clock-or-pizza/)) | (a + b) mod 59, attention from uniform to learned, 10 runs | Published |
 | 04 | Group Composition in S₅ | Composition of permutations of 5 elements | Planned |
 | 05 | [Sparse Parity](https://zhuoyang-ye.github.io/toy-model-zoo/05-sparse-parity/) ([code](entries/05-sparse-parity/)) | XOR of k hidden bits among n, 180 runs | Published |
 

@@ -37,22 +37,30 @@ const aColor = a => { const p0 = hex(css("--c2")), p1 = hex(css("--c1")); return
 fill(Object.assign({ n_runs: R.length, p, min_acc: pct(Math.min(...R.map(r => r.test_acc)), 1) }, window.EXTRA_K || {}));
 
 function drawScatter() {
+  const ref = [{ x: [0.9937], y: [0.17], name: "Zhong et al. pizza model" }, { x: [0.3336], y: [0.85], name: "Zhong et al. clock model" }];
   Plotly.react("diagPlot", alphas.map(a => ({
-    x: byAlpha(a).map(r => r.grad_symmetry), y: byAlpha(a).map(r => r.distance_dependence),
+    x: byAlpha(a).map(r => r.grad_symmetry_random_c), y: byAlpha(a).map(r => r.distance_irrelevance),
     mode: "markers", name: `α = ${a}`, marker: { size: 12, color: aColor(a), line: { width: 1, color: css("--surface") } },
-    text: byAlpha(a).map(r => `α = ${a}, seed ${r.seed}`), hovertemplate: "%{text}<br>gradient symmetry %{x:.3f}<br>distance dependence %{y:.3f}<extra></extra>",
-  })), layout({ xaxis: ax("gradient symmetry (1 = inputs read only as a sum)"), yaxis: ax("distance dependence", { range: [-0.03, 1.03] }) }), cfg);
+    text: byAlpha(a).map(r => `α = ${a}, seed ${r.seed}`), hovertemplate: "%{text}<br>gradient symmetry %{x:.3f}<br>distance irrelevance %{y:.3f}<extra></extra>",
+  })).concat(ref.map((r, i) => ({ x: r.x, y: r.y, mode: "markers+text", name: r.name, text: [i ? "their clock" : "their pizza"], textposition: i ? "bottom center" : "top left",
+    textfont: { size: 10, color: css("--muted") }, marker: { size: 11, symbol: "x-thin-open", color: css("--muted"), line: { width: 2 } }, hovertemplate: r.name + "<extra></extra>" }))),
+  layout({ xaxis: ax("gradient symmetry", { range: [0.25, 1.03] }), yaxis: ax("distance irrelevance", { range: [0, 1] }),
+    shapes: [{ type: "rect", x0: 0.98, x1: 1.03, y0: 0, y1: 0.6, fillcolor: css("--c2"), opacity: 0.12, line: { width: 0 } }],
+    annotations: [{ x: 0.975, y: 0.04, xanchor: "right", showarrow: false, text: "pizza by the paper's rule →", font: { size: 10, color: css("--c2") } }] }), cfg);
 }
-function drawDistance() {
-  Plotly.react("distPlot", alphas.map(a => {
-    const r = R.find(x => x.alpha === a && x.seed === 0) || byAlpha(a)[0];
-    return { x: r.by_distance.map((_, d) => d), y: r.by_distance, name: `α = ${a}`, line: { color: aColor(a), width: a === 0 || a === 1 ? 2.5 : 1.3 } };
-  }), layout({ xaxis: ax("(a − b) mod " + p), yaxis: ax("correct-answer logit ÷ its average") }), cfg);
-}
-function heat(id, grid) {
-  Plotly.react(id, [{ type: "heatmap", z: grid, colorscale: [[0, css("--surface")], [1, css("--c1")]],
-    hovertemplate: "a = %{y}, b = %{x}<br>%{z:.2f} × average<extra></extra>", colorbar: { thickness: 10, outlinewidth: 0, tickfont: { color: css("--muted") } } }],
-    layout({ xaxis: ax("b", { constrain: "domain" }), yaxis: ax("a", { scaleanchor: "x" }), margin: { l: 44, r: 8, t: 10, b: 40 } }), cfg);
+function strip(id, r, color) {
+  const g = r.correct_logit_grid, xs = [], ys = [], txt = [];
+  const sums = new Array(p).fill(0), cnt = new Array(p).fill(0);
+  for (let a = 0; a < p; a++) for (let b = 0; b < p; b++) {
+    const d = ((a - b) % p + p) % p;
+    xs.push(d + (((a * 7 + b * 13) % 11) - 5) * 0.035); ys.push(g[a][b]); txt.push(`a = ${a}, b = ${b}`);
+    sums[d] += g[a][b]; cnt[d] += 1;
+  }
+  Plotly.react(id, [
+    { x: xs, y: ys, mode: "markers", type: "scattergl", marker: { size: 3, color, opacity: 0.35 }, text: txt, name: "one input pair",
+      hovertemplate: "%{text}<br>%{y:.2f} × average<extra></extra>" },
+    { x: sums.map((_, d) => d), y: sums.map((s, d) => s / cnt[d]), mode: "lines", name: "mean at this a − b", line: { color: css("--ink"), width: 1.5 } },
+  ], layout({ xaxis: ax("(a − b) mod " + p), yaxis: ax("correct logit ÷ average", { range: [0.75, 1.3] }), showlegend: false, margin: { l: 52, r: 10, t: 10, b: 40 } }), cfg);
 }
 function circle(id, r) {
   const c = r.circle;
@@ -64,19 +72,22 @@ function circle(id, r) {
 }
 function drawPair() {
   const clock = R.find(r => r.alpha === 1 && r.correct_logit_grid), pizza = R.find(r => r.alpha === 0 && r.correct_logit_grid);
-  if (clock) { heat("heatClock", clock.correct_logit_grid); circle("circClock", clock); }
-  if (pizza) { heat("heatPizza", pizza.correct_logit_grid); circle("circPizza", pizza); }
+  if (clock) { strip("stripClock", clock, css("--c1")); circle("circClock", clock); }
+  if (pizza) { strip("stripPizza", pizza, css("--c2")); circle("circPizza", pizza); }
+  const di = r => r ? r.distance_irrelevance.toFixed(2) : "—";
+  document.getElementById("diClock").textContent = di(clock); document.getElementById("diPizza").textContent = di(pizza);
   document.getElementById("freqClock").textContent = clock ? clock.circle.freq : "—";
   document.getElementById("freqPizza").textContent = pizza ? pizza.circle.freq : "—";
 }
 document.getElementById("alphaRows").innerHTML = alphas.map(a => {
   const rs = byAlpha(a);
   return `<tr><td class="num">${a}</td><td class="num">${rs.map(r => pct(r.test_acc, 1)).join(" · ")}</td>
-    <td class="num">${rs.map(r => r.grad_symmetry.toFixed(3)).join(" · ")}</td>
-    <td class="num">${rs.map(r => r.distance_dependence.toFixed(3)).join(" · ")}</td>
+    <td class="num">${rs.map(r => r.grad_symmetry_random_c.toFixed(3)).join(" · ")}</td>
+    <td class="num">${rs.map(r => r.distance_irrelevance.toFixed(2)).join(" · ")}</td>
+    <td>${rs.map(r => r.algorithm).join(" · ")}</td>
     <td class="num">${rs.map(r => r.top_freqs.slice(0, 4).join(", ")).join(" · ")}</td></tr>`;
 }).join("");
-function drawAll() { drawScatter(); drawDistance(); drawPair(); }
+function drawAll() { drawScatter(); drawPair(); }
 drawAll(); onTheme(drawAll);
 """
 
