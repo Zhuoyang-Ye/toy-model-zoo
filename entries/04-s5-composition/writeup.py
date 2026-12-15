@@ -53,7 +53,7 @@ BODY = r"""
   <div class="tbl"><table><tbody>
     <tr><th>Task</th><td>a · b for a, b ∈ S<sub>5</sub>, (a·b)(i) = a(b(i)); 40% of the 14,400 pairs for training</td></tr>
     <tr><th>Model</th><td>Left and right embeddings (256 each), concatenated, ReLU layer of 128, unembedding to 120 logits</td></tr>
-    <tr><th>Training</th><td>Full-batch AdamW, lr 1e-3, weight decay 1.0, β = (0.9, 0.98); 5,000 more epochs after test accuracy reaches 99% (at most 40,000)</td></tr>
+    <tr><th>Training</th><td>Full-batch AdamW, lr 1e-3, weight decay 1.0, β = (0.9, 0.98); 5,000 more epochs after test accuracy reaches 99% (at most 160,000)</td></tr>
     <tr><th>Seeds</th><td><span data-k="n_seeds"></span>, each with its own data split and initialization</td></tr>
     <tr><th>Key irreps</th><td>Those explaining at least 5% of the centered logit variance</td></tr>
   </tbody></table></div>

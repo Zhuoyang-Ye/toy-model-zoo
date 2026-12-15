@@ -77,6 +77,8 @@ def train_one(cfg):
         ck = torch.load(partial, weights_only=False)
         model.load_state_dict(ck["model"]); opt.load_state_dict(ck["opt"]); sched.load_state_dict(ck["sched"])
         log, t_mem, t_gen, stop_at, start, cpu_before = ck["log"], ck["t_mem"], ck["t_gen"], ck["stop_at"], ck["epoch"], ck["cpu"]
+        if t_gen is None:
+            stop_at = cfg["cap"]  # not generalized yet: adopt the current cap (lets a run be extended)
         print(f"seed{seed}: resuming at epoch {start}", flush=True)
     c0 = time.process_time()
     for epoch in range(start, cfg["cap"] + 1):
@@ -126,7 +128,7 @@ def main():
     ap.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
     ap.add_argument("--frac", type=float, default=0.4)
     ap.add_argument("--wd", type=float, default=1.0)
-    ap.add_argument("--cap", type=int, default=40000)
+    ap.add_argument("--cap", type=int, default=160000, help="Chughtai et al. see S5 generalize around epoch 100k")
     ap.add_argument("--after", type=int, default=5000, help="epochs to keep training after test acc reaches 99%")
     ap.add_argument("--ckpt_every", type=int, default=500)
     ap.add_argument("--workers", type=int, default=2)

@@ -123,11 +123,13 @@ def analyze_seed(path):
         logit_fve=fve, total_fve=float(sum(fve)), key=[NAMES[r] for r in keys], key_idx=keys,
         restricted_loss_all=ce(restr, np.arange(N * N), c), excluded_loss_train=ce(excl, tr, c),
         ablate_key_acc=ablate(keys), ablate_others_acc=ablate(others) if others else None,
-        curve=res["log"],
+        curve=res["log"][::5] + ([res["log"][-1]] if (len(res["log"]) - 1) % 5 else []),  # every 500 epochs
     )
     # progress measures across checkpoints
     prog = []
-    for ck in sorted(glob.glob(path.replace(".json", "_ckpts/*.pt"))):
+    cks = sorted(glob.glob(path.replace(".json", "_ckpts/*.pt")))
+    step = max(1, len(cks) // 120)  # about 120 points per seed is plenty for the page
+    for ck in cks[::step] + ([cks[-1]] if (len(cks) - 1) % step else []):
         m = build_model(); m.load_state_dict(torch.load(ck))
         Lk = all_logits(m)
         rk, ek = restricted_excluded(Lk, keys)
