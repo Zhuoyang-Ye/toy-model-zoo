@@ -89,16 +89,21 @@ BODY = r"""
 
 <section>
   <p class="eyebrow">5 · How complete the explanation is</p>
-  <h2>Half the logits follow the group, the rest never matters</h2>
+  <h2>About half the logits follow the group; the rest never matters</h2>
   <div class="col">
     <p>The character terms explain <span data-k="fve_range"></span> of each network's centered logit variance. The paper's main run reached 84.8%, so these networks follow the algorithm less completely. One difference is that this model's hidden layer has a bias term and theirs does not; they also trained for 250,000 epochs.</p>
-    <p>A broader test asks how much of the logits is any function at all of the group element a · b · c<sup>−1</sup>, not just its trace. The answer is <span data-k="any_range"></span>, barely more. So wherever the logits use the group structure, they use it through characters, as the paper describes. The rest does not depend on a · b · c<sup>−1</sup>: it is input-specific variation among the wrong answers. It never decides the output. Averaged over inputs, the correct answer's logit is about <span data-k="f_e"></span> while the strongest wrong answer's is about <span data-k="f_next"></span>, and keeping only the key irreps' character terms still gives a loss of at most <span data-k="restr_max"></span>.</p>
+    <p>A broader test asks how much of the logits is any function at all of the group element a · b · c<sup>−1</sup>, not just its trace. <span id="anySentence"></span> Whatever is left does not depend on a · b · c<sup>−1</sup> at all: it is input-specific variation among the wrong answers. It never decides the output. Averaged over inputs, the correct answer's logit is about <span data-k="f_e"></span> while the strongest wrong answer's is about <span data-k="f_next"></span>, and keeping only the key irreps' character terms still gives a loss of at most <span data-k="restr_max"></span>.</p>
   </div>
+  <div class="tbl"><table>
+    <thead><tr><th>Network</th><th>Character (trace) terms</th><th>Any function of a · b · c<sup>−1</sup></th><th>Correct-answer logit</th><th>Strongest wrong answer</th></tr></thead>
+    <tbody id="fitRows"></tbody>
+  </table></div>
+  <p class="cap">Share of centered logit variance explained, and the average logit given to the correct answer and to the highest-scoring wrong answer, as a function of a · b · c<sup>−1</sup>.</p>
 </section>
 
 <section>
   <p class="eyebrow">6 · Watching it form</p>
-  <h2>Grokking again, stretched over 100,000 epochs</h2>
+  <h2>Grokking again, over a far longer plateau</h2>
   <div class="col">
     <p>The same progress measures as entry 01 show the same three phases, much slower. The training set is memorized within a few hundred epochs. Through the long plateau, the restricted loss (logits reduced to the key irreps' character terms) keeps falling while test accuracy stays near zero: the algorithm is being built underneath the memorization. Then test loss collapses, and the excluded loss (those terms removed) rises as weight decay strips out the memorized lookup.</p>
   </div>
@@ -113,7 +118,7 @@ BODY = r"""
     <tr><th>Task</th><td>a · b for a, b ∈ S<sub>5</sub>, (a·b)(i) = a(b(i)); 40% of the 14,400 pairs for training</td></tr>
     <tr><th>Model</th><td>Left and right embeddings (256 each), concatenated, ReLU layer of 128, unembedding to 120 logits</td></tr>
     <tr><th>Training</th><td>Full-batch AdamW, lr 1e-3, weight decay 1.0, β = (0.9, 0.98); 5,000 more epochs after test accuracy reaches 99% (at most 160,000)</td></tr>
-    <tr><th>Continuation</th><td>Runs first stopped 5,000 epochs after test accuracy reached 99%. Because the logits were still being cleaned up, each was continued to 25,000 epochs after that point, matching the length of the paper's cleanup phase. The optimizer's running averages had not been saved, so they were rebuilt over 1,000 steps without moving the weights; the training curves continue smoothly across the join.</td></tr>
+    <tr><th>Continuation</th><td>Runs first stopped 5,000 epochs after test accuracy reached 99% (seed 2 instead hit the 160,000-epoch cap at 98.8%). Because the logits were still being cleaned up, each was continued to 25,000 epochs after it passed 99%, matching the length of the paper's cleanup phase. The optimizer's running averages had not been saved, so they were rebuilt over 1,000 steps without moving the weights; the training curves continue smoothly across the join.</td></tr>
     <tr><th>Seeds</th><td><span data-k="n_seeds"></span>, each with its own data split and initialization</td></tr>
     <tr><th>Key irreps</th><td>Those explaining at least 1% of the centered logit variance</td></tr>
   </tbody></table></div>

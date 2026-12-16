@@ -270,11 +270,12 @@ const ENTRIES = [
     tags: ["organism", "circuits", "algorithmic", "groups"],
   },
   {
-    n: "04", title: "Group Composition in S₅", status: "planned",
-    task: "g · h for permutations of 5 elements (120-element group)",
-    summary: "A non-abelian group, where Fourier modes are no longer enough: the network has to find matrix representations of the group and compose them.",
+    n: "04", title: "Group Composition in S₅", status: "published",
+    url: "04-s5-composition/", code: "https://github.com/Zhuoyang-Ye/toy-model-zoo/tree/main/entries/04-s5-composition",
+    task: "a · b for permutations of 5 elements · one-hidden-layer MLP · 3 seeds",
+    summary: "Three networks learn to compose permutations, generalizing after 75,000 to 160,000 epochs. Each reads its answer from characters of S₅'s representations, as Chughtai et al. predict, but the seeds pick different representations and spread the job over several at once: any one can be deleted, all of them cannot.",
     ref: "Builds on Chughtai, Chan & Nanda (2023).",
-    tags: ["organism", "circuits", "progress", "algorithmic", "groups"],
+    tags: ["organism", "circuits", "progress", "grokking", "algorithmic", "groups"],
   },
   {
     n: "05", title: "Sparse Parity", status: "published",

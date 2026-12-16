@@ -77,6 +77,16 @@ document.getElementById("seedRows").innerHTML = S.map(s => `<tr><td class="num">
 document.getElementById("seedList").innerHTML = S.map(s => `<li>Network ${s.seed} (seed ${s.seed}): ${s.key.map(short).join(", ")}</li>`).join("");
 document.getElementById("singleRows").innerHTML = S.map(s => `<tr><td class="num">${s.seed}</td>${s.ablate_single_acc.map((v, i) => {
   const key = s.key_idx.includes(i + 1); return `<td class="num">${key ? "<b>" : ""}${pct(v)}${key ? "</b>" : ""}</td>`; }).join("")}</tr>`).join("");
+document.getElementById("fitRows").innerHTML = S.map(s => `<tr><td class="num">${s.seed}</td><td class="num">${pct(s.total_fve)}</td><td class="num">${pct(s.fve_any_function)}</td><td class="num">${s.f_identity.toFixed(1)}</td><td class="num">${s.f_next.toFixed(1)}</td></tr>`).join("");
+(function () {
+  const gap = s => s.fve_any_function - s.total_fve;
+  const small = S.filter(s => gap(s) < 0.05), big = S.filter(s => gap(s) >= 0.05);
+  const names = xs => xs.map(s => s.seed).join(" and ");
+  let t = "";
+  if (small.length) t += `For network${small.length > 1 ? "s" : ""} ${names(small)} it adds almost nothing, so wherever ${small.length > 1 ? "their" : "its"} logits use the group structure, they use it through characters, as the paper describes. `;
+  if (big.length) t += big.map(s => `Network ${s.seed} gains ${Math.round(100 * gap(s))} points (${pct(s.total_fve)} to ${pct(s.fve_any_function)}), so it also reads its representations through a weighting other than the plain trace.`).join(" ");
+  document.getElementById("anySentence").textContent = t;
+})();
 function drawAll() { drawFVE(); drawEnergy(); }
 drawAll(); onTheme(drawAll);
 """
