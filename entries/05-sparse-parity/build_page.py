@@ -61,13 +61,15 @@ function drawCurves() {
   const sd = Math.sqrt(early.reduce((a, b) => a + (b - mu) ** 2, 0) / early.length) || 1e-9;
   const z = w.map(v => (v - mu) / sd);
   Plotly.react("curvePlot", [
-    { x: s, y: e.log.map(r => r[C.test_acc]), name: "test accuracy", line: { color: css("--c2"), width: 2 } },
-    { x: s, y: z, name: "weight on hidden bits, noise SDs above its early level", yaxis: "y2", line: { color: css("--c1"), width: 2 } },
-  ], layout({ xaxis: ax("step ÷ solve step", { range: [0, 1.25] }), yaxis: ax("test accuracy", { range: [0.4, 1.03] }),
-    yaxis2: { overlaying: "y", side: "right", showgrid: false, range: [-6, 40], title: { text: "noise SDs", font: { size: 11 } }, linecolor: css("--rule") },
-    margin: { l: 56, r: 56, t: 30, b: 44 },
+    { x: s, y: z, name: "weight on hidden bits", showlegend: false, line: { color: css("--c1"), width: 2 } },
+    { x: s, y: e.log.map(r => r[C.test_acc]), name: "test accuracy", xaxis: "x2", yaxis: "y2", showlegend: false, line: { color: css("--c2"), width: 2 } },
+  ], layout({ xaxis: ax("", { range: [0, 1.25], matches: "x2", showticklabels: false }),
+    yaxis: ax("weight on hidden bits<br>(noise SDs)", { range: [-6, 40], domain: [0.44, 1] }),
+    xaxis2: ax("step ÷ solve step", { range: [0, 1.25], anchor: "y2" }),
+    yaxis2: ax("test accuracy", { range: [0.4, 1.03], domain: [0, 0.34], anchor: "x2" }),
+    margin: { l: 64, r: 16, t: 16, b: 44 },
     shapes: [{ type: "line", x0: 1, x1: 1, yref: "paper", y0: 0, y1: 1, line: { color: css("--muted"), width: 1, dash: "dot" } },
-             { type: "line", xref: "paper", x0: 0, x1: 1, yref: "y2", y0: 4, y1: 4, line: { color: css("--c1"), width: 1, dash: "dash" } }] }), cfg);
+             { type: "line", xref: "paper", x0: 0, x1: 1, yref: "y", y0: 4, y1: 4, line: { color: css("--c1"), width: 1, dash: "dash" } }] }), cfg);
   document.getElementById("curveCap").textContent = `n = ${selN}, k = 3, seed 0: solved at step ${fmt(e.t_solve)}. The x axis is rescaled so the solve sits at 1.`;
 }
 (function chips() {

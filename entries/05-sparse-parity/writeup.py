@@ -36,10 +36,10 @@ BODY = r"""
   </div>
   <div class="fig">
     <div class="controls"><label>Input bits</label><div class="chips" id="nChips"></div></div>
-    <div id="curvePlot" class="plot"></div>
+    <div id="curvePlot" class="plot" style="height:380px"></div>
   </div>
   <p class="cap" id="curveCap"></p>
-  <p class="cap">Blue tracks the share of first-layer weight that sits on the hidden bits, shown as how many noise standard deviations it has moved above its level in the first 30% of the run (clipped at 40). The dashed line at 4 is the threshold used in section 3. It crosses well before test accuracy moves.</p>
+  <p class="cap">The top panel tracks the share of first-layer weight that sits on the hidden bits, shown as how many noise standard deviations it has moved above its level in the first 30% of the run (clipped at 40). The dashed line at 4 is the threshold used in section 3. It crosses well before test accuracy, in the bottom panel, moves.</p>
 </section>
 
 <section>
