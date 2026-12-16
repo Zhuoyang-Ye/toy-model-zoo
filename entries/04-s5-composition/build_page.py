@@ -37,7 +37,7 @@ def char_table_html():
 
 SCRIPT = r"""
 const S = D.seeds, IR = D.irreps;
-const short = n => ({ "trivial": "trivial", "sign": "sign", "standard": "standard (4)", "standard x sign": "standard ⊗ sign (4)",
+const short = n => ({ "trivial": "trivial", "sign": "sign", "standard": "standard (4)", "standard x sign": "standard × sign (4)",
   "5d (3,2)": "5d (3,2)", "5d (2,2,1)": "5d (2,2,1)", "6d (3,1,1)": "6d (3,1,1)" })[n] || n;
 const seedColor = i => [css("--c1"), css("--c2"), css("--c3"), css("--c4")][i % 4];
 fill(Object.assign({ n_seeds: S.length }, window.EXTRA_K || {}));
@@ -74,6 +74,9 @@ function drawEnergy() {
 document.getElementById("seedRows").innerHTML = S.map(s => `<tr><td class="num">${s.seed}</td><td class="num">${fmt(s.t_mem)}</td><td class="num">${fmt(s.t_gen)}</td>
   <td>${s.key.map(short).join(", ")}</td><td class="num">${pct(s.total_fve)}</td><td class="num">${pct(s.test_acc)}</td>
   <td class="num">${pct(s.ablate_key_acc)}</td><td class="num">${s.ablate_others_acc == null ? "—" : pct(s.ablate_others_acc)}</td></tr>`).join("");
+document.getElementById("seedList").innerHTML = S.map(s => `<li>Network ${s.seed} (seed ${s.seed}): ${s.key.map(short).join(", ")}</li>`).join("");
+document.getElementById("singleRows").innerHTML = S.map(s => `<tr><td class="num">${s.seed}</td>${s.ablate_single_acc.map((v, i) => {
+  const key = s.key_idx.includes(i + 1); return `<td class="num">${key ? "<b>" : ""}${pct(v)}${key ? "</b>" : ""}</td>`; }).join("")}</tr>`).join("");
 function drawAll() { drawFVE(); drawEnergy(); }
 drawAll(); onTheme(drawAll);
 """

@@ -34,7 +34,7 @@ CHI = s5_characters(elems)
 NAMES = [n for n, _, _ in S5_IRREPS]
 DIMS = [d for _, d, _ in S5_IRREPS]
 P = isotypic_projectors(CHI, DIMS, MUL, INV)  # [7, N, N]
-KEY_THRESHOLD = 0.05  # an irrep is "key" if it explains >= 5% of logit variance
+KEY_THRESHOLD = 0.01  # an irrep is "key" if it explains >= 1% of logit variance
 
 
 def energy(W):
@@ -108,6 +108,10 @@ def analyze_seed(path):
     Wl, Wr = model.W_left.numpy().astype(float), model.W_right.numpy().astype(float)
     WU = model.W_U.numpy().T.astype(float)  # [N, d_hidden]
     fve = logit_fve(L)
+    # broader test: share of centered-logit variance that is ANY function of the group element a b c^-1
+    Lc = L - L.mean(1, keepdims=True)
+    f = np.bincount(G_ABC.ravel(), weights=Lc.ravel(), minlength=N) / np.bincount(G_ABC.ravel(), minlength=N)
+    fve_any = float((f[G_ABC] ** 2).sum() / (Lc ** 2).sum())
     keys = [r for r in range(1, len(DIMS)) if fve[r] >= KEY_THRESHOLD]
     others = [r for r in range(1, len(DIMS)) if r not in keys]
 
@@ -120,9 +124,12 @@ def analyze_seed(path):
         seed=seed, t_mem=res["t_mem"], t_gen=res["t_gen"], stopped_at=res["stopped_at"],
         test_acc=acc(L, te, c), seconds=res["seconds"],
         energy_left=energy(Wl), energy_right=energy(Wr), energy_unembed=energy(WU),
-        logit_fve=fve, total_fve=float(sum(fve)), key=[NAMES[r] for r in keys], key_idx=keys,
+        logit_fve=fve, total_fve=float(sum(fve)), fve_any_function=fve_any,
+        f_identity=float(f[IDENT]), f_next=float(np.sort(f)[-2]),
+        key=[NAMES[r] for r in keys], key_idx=keys, continued=res.get("continued"),
         restricted_loss_all=ce(restr, np.arange(N * N), c), excluded_loss_train=ce(excl, tr, c),
         ablate_key_acc=ablate(keys), ablate_others_acc=ablate(others) if others else None,
+        ablate_single_acc=[ablate([r]) for r in range(1, len(DIMS))],  # remove one non-trivial irrep at a time
         curve=res["log"][::5] + ([res["log"][-1]] if (len(res["log"]) - 1) % 5 else []),  # every 500 epochs
     )
     # progress measures across checkpoints
