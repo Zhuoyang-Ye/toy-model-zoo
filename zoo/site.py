@@ -131,13 +131,13 @@ def render(*, n, title, description, lede, byline, code_path, art_svg, facts, bo
     <h1>{title}</h1>
     <p class="lede">{lede}</p>
     <p class="byline">{byline}</p>
-    <p class="links"><a href="https://github.com/Zhuoyang-Ye/toy-model-zoo/tree/main/{code_path}">Code and data</a><span aria-hidden="true">·</span><a href="../">All entries</a><span aria-hidden="true">·</span><a href="{BASE}/">Zhuoyang Ye</a></p>
+    <p class="links"><a href="https://github.com/Zhuoyang-Ye/toy-model-zoo/tree/main/{code_path}">Code and data</a><span aria-hidden="true">·</span><a href="../">All entries</a><span aria-hidden="true">·</span>Zhuoyang Ye</p>
   </div>
   <div class="art">{art_svg}</div>
 </header>
 <div class="facts">{facts_html}</div>
 {body}
-<footer>Part of <a href="../">Toy Model Zoo</a> by <a href="{BASE}/">Zhuoyang Ye</a>.{(" " + references) if references else ""}</footer>
+<footer>Part of <a href="../">Toy Model Zoo</a> by Zhuoyang Ye.{(" " + references) if references else ""}</footer>
 </div>
 <script>
 const D = {json.dumps(data, separators=(",", ":"))};
